@@ -1,7 +1,7 @@
-// Bubble Lookup API example: bulk.
+// Bubble Lookup API example: single, batch, bulk.
 // Node.js 18+ (built-in fetch, FormData, Blob). No dependencies.
 //   export BUBBLELOOKUP_API_KEY=sk_your_api_key
-//   MODE=bulk node client.js
+//   MODE=single node client.js
 // Environment: MODE, SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
@@ -9,7 +9,7 @@ import { basename } from "node:path";
 const BASE = (process.env.API_BASE_URL || "https://api.bubblelookup.com").replace(/\/$/, "");
 const KEY = process.env.BUBBLELOOKUP_API_KEY || "";
 const MODE = process.env.MODE || "bulk";
-const DEFAULT_SERVICE = {bulk: "imessage_batch"};
+const DEFAULT_SERVICE = {single: "imessage", batch: "imessage", bulk: "imessage_batch"};
 
 async function call(method, path, { json, form, timeoutMs = 330_000 } = {}) {
   const headers = { "X-API-Key": KEY };

@@ -1,6 +1,6 @@
-# IMessage Number Checker API | Bubble Lookup
+# iMessage Number Checker API | Bubble Lookup
 
-Check which phone numbers are registered for iMessage. This is the official Bubble Lookup example repository for asynchronous bulk file tasks, with runnable clients in seven languages.
+Check which phone numbers are registered for iMessage. This is the official Bubble Lookup example repository for synchronous single and multi checks (up to 100 identifiers per request) and asynchronous bulk file tasks, with runnable clients in seven languages.
 
 - **API documentation:** https://bubblelookup.com/api-docs
 - **API base URL:** `https://api.bubblelookup.com`
@@ -8,11 +8,107 @@ Check which phone numbers are registered for iMessage. This is the official Bubb
 - **Get an API key:** https://bubblelookup.com/register?utm_source=github&utm_medium=referral&utm_campaign=bubblelookup_imessage-number-checker-api
 - **Pricing:** https://bubblelookup.com/pricing
 
+Here, `registered: true` means the phone number is registered for iMessage. For a synchronous list, check `exists` first. If it is false, the result is unknown. Keep that separate from `registered: false`.
+
 ## Products in this repository
 
 | Product | Code | How it runs | Input | Product page |
 |---|---|---|---|---|
-| iMessage Bulk Number Checker | `imessage_batch` | Bulk file task | phone number (E.164) | https://bubblelookup.com/products/imessage_batch |
+| iMessage Number Checker | `imessage` | Synchronous (single or multi) | phone number (E.164) | https://bubblelookup.com/products/imessage |
+| iMessage Bulk Number Checker | `imessage_batch` | Bulk file task | phone number (E.164) | https://bubblelookup.com/products/imessage |
+
+## iMessage Number Checker (`imessage`)
+
+Check which phone numbers are registered for iMessage.
+
+### Single check — `POST /api/v1/check`
+
+```bash
+curl -X POST "https://api.bubblelookup.com/api/v1/check" \
+  -H "X-API-Key: sk_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "service_type": "imessage", "identifier": "+17205550185" }'
+```
+
+**Registered**
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "service_type": "imessage",
+    "identifier": "+17205550185",
+    "registered": true
+  }
+}
+```
+
+**Not registered**
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "service_type": "imessage",
+    "identifier": "+17205550106",
+    "registered": false
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `registered` | boolean | Whether the phone number is registered for iMessage. |
+
+### Multi check — `POST /api/v1/batch-check`
+
+Send 1–100 identifiers with one `service_type`. Results keep the input order and each item is billed on its own.
+
+```bash
+curl -X POST "https://api.bubblelookup.com/api/v1/batch-check" \
+  -H "X-API-Key: sk_your_api_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "service_type": "imessage", "identifiers": ["+17205550185", "+17205550106", "12345"] }'
+```
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "service_type": "imessage",
+    "total": 3,
+    "succeeded": 2,
+    "failed": 1,
+    "results": [
+      {
+        "identifier": "+17205550185",
+        "exists": true,
+        "registered": true
+      },
+      {
+        "identifier": "+17205550106",
+        "exists": true,
+        "registered": false
+      },
+      {
+        "identifier": "12345",
+        "exists": false
+      }
+    ]
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `identifier` | string | Valid numbers are normalized to E.164. Invalid numbers retain the submitted value and return exists: false. |
+| `exists` | boolean | Whether this identifier produced a result. false means the format was invalid, the result was undetermined, or the check failed; when false, none of the fields below are present. |
+| `registered` | boolean | Whether the phone number is registered for iMessage. Present only when `exists` is true. |
+
+`exists: false` means the item has no result (invalid format, undetermined or failed). Never read it as a negative answer.
 
 ## iMessage Bulk Number Checker (`imessage_batch`)
 
@@ -94,11 +190,14 @@ curl "https://api.bubblelookup.com/api/v1/bulk-tasks/TASK_ID" \
 
 | Column | Example | Description |
 |---|---|---|
-| `identifier` | 12345678900 | The submitted phone number. |
+| `identifier` | 17205550185 | The submitted phone number. |
 | `registered` | true | Whether the phone number is registered for iMessage. |
 
 ## Limits, timeouts and errors
 
+- **5 requests in flight per user.** Single and multi checks share this limit; a multi request counts as one request. Only one multi check per account runs at a time.
+- **Timeouts:** 60 seconds for a single check, 300 seconds for a multi check. A timed-out multi check fails as a whole and is refunded in full.
+- Undetermined results return HTTP `422` with code `42200` and are not charged.
 - **Bulk files:** `.txt` or `.csv`, one identifier per line, up to 20 MB. An optional `Idempotency-Key` header (up to 128 characters) returns the original task when a submit is replayed.
 - Unused reserved balance is refunded when a task settles.
 - `GET /api/v1/balance` returns the balance in USD micros (`data.balance_micros`, 1,000,000 = USD 1).
@@ -121,7 +220,9 @@ Do not blindly repeat a request after an uncertain client-side timeout; check yo
 
 ## Runnable examples in seven languages
 
-Every client reads the key from `BUBBLELOOKUP_API_KEY` and supports `MODE` = `bulk`.
+The default remains `MODE=bulk`. Set `MODE=single` for one identifier or `MODE=batch` for a synchronous list. Leave `SERVICE_TYPE` unset to select the matching product automatically.
+
+Every client reads the key from `BUBBLELOOKUP_API_KEY` and supports `MODE` = `single`, `batch`, `bulk`.
 
 | Language | Folder | Run |
 |---|---|---|
@@ -136,6 +237,10 @@ Every client reads the key from `BUBBLELOOKUP_API_KEY` and supports `MODE` = `bu
 `examples/numbers.txt` contains reserved example identifiers that only show the file format. Use your own authorized list.
 
 ## Frequently asked questions
+
+### Does `exists: false` mean the account does not exist?
+
+No. In a multi check it means that item produced no result. Only a determined answer such as `registered: false` is a negative.
 
 ### What does the minimum billable count mean?
 
@@ -157,4 +262,4 @@ Process only identifiers you are authorized to check and follow applicable priva
 
 ---
 
-*Last reviewed: 2026-11-30 · Maintained by Bubble Lookup.*
+*Last reviewed: 2026-12-14 · Maintained by Bubble Lookup.*

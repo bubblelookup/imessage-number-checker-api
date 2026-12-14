@@ -1,7 +1,7 @@
-// Bubble Lookup API example: bulk.
+// Bubble Lookup API example: single, batch, bulk.
 //
 //	export BUBBLELOOKUP_API_KEY=sk_your_api_key
-//	MODE=bulk go run .
+//	MODE=single go run .
 //
 // Environment: MODE, SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
 package main
@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-var defaultService = map[string]string{"bulk": "imessage_batch"}
+var defaultService = map[string]string{"single": "imessage", "batch": "imessage", "bulk": "imessage_batch"}
 
 func env(name, fallback string) string {
 	if v, ok := os.LookupEnv(name); ok {

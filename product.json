@@ -1,5 +1,5 @@
 {
-  "name": "IMessage Number Checker API",
+  "name": "iMessage Number Checker API",
   "brand": "Bubble Lookup",
   "repository": "bubblelookup/imessage-number-checker-api",
   "description": "Check which phone numbers are registered for iMessage.",
@@ -12,6 +12,14 @@
     "env": "BUBBLELOOKUP_API_KEY"
   },
   "endpoints": {
+    "single": {
+      "method": "POST",
+      "path": "/api/v1/check"
+    },
+    "batch": {
+      "method": "POST",
+      "path": "/api/v1/batch-check"
+    },
     "bulk_submit": {
       "method": "POST",
       "path": "/api/v1/bulk-tasks"
@@ -27,11 +35,21 @@
   },
   "products": [
     {
+      "code": "imessage",
+      "name": "iMessage Number Checker",
+      "mode": "sync",
+      "input": "phone",
+      "landing_page": "https://bubblelookup.com/products/imessage",
+      "fields": [
+        "registered"
+      ]
+    },
+    {
       "code": "imessage_batch",
       "name": "iMessage Bulk Number Checker",
       "mode": "bulk",
       "input": "phone",
-      "landing_page": "https://bubblelookup.com/products/imessage_batch",
+      "landing_page": "https://bubblelookup.com/products/imessage",
       "fields": [
         "identifier",
         "registered"
@@ -46,5 +64,5 @@
   ],
   "pricing_url": "https://bubblelookup.com/pricing",
   "license": "MIT",
-  "last_reviewed": "2026-11-30"
+  "last_reviewed": "2026-12-14"
 }
